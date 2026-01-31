@@ -147,7 +147,8 @@ class MessageEvent(Event):
     @override
     def get_event_description(self) -> str:
         return escape_tag(
-            f"Message {self.message_id} from {self.data.sender_id} in {self.data.peer_id}: {''.join(str(self.message))}"
+            f"Message {self.message_id} from {self.data.sender_id} in {self.data.peer_id}: "
+            f"{''.join(repr(self.original_message.to_rich_text()))}"
         )
 
     @property
@@ -170,11 +171,21 @@ class FriendMessageEvent(MessageEvent):
 
     @override
     def get_event_description(self) -> str:
-        return escape_tag(f"Message {self.message_id} from {self.data.sender_id}: {''.join(str(self.message))}")
+        return escape_tag(
+            f"Message {self.message_id} from {self.data.sender_id}: "
+            f"{''.join(repr(self.original_message.to_rich_text()))}"
+        )
 
 
 class GroupMessageEvent(MessageEvent):
     """群消息事件"""
+
+    @override
+    def get_event_description(self) -> str:
+        return escape_tag(
+            f"Message {self.message_id} from {self.data.sender_id}@[群:{self.data.peer_id}] "
+            f"{''.join(repr(self.original_message.to_rich_text()))}"
+        )
 
 
 class NoticeEvent(Event):
@@ -663,7 +674,6 @@ class GroupFileUploadEvent(NoticeEvent):
 
 
 class RequestEvent(Event):
-
     @override
     def get_type(self) -> str:
         return "request"

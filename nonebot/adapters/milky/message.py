@@ -1,14 +1,15 @@
 from io import BytesIO
 from pathlib import Path
+from functools import partial
 from collections.abc import Iterable
 from dataclasses import field, asdict, dataclass
 from typing_extensions import NotRequired, override
-from typing import TYPE_CHECKING, Any, Literal, ClassVar, TypedDict
+from typing import TYPE_CHECKING, Any, Literal, ClassVar, TypedDict, Optional
 
 from nonebot.adapters import Message as BaseMessage
 from nonebot.adapters import MessageSegment as BaseMessageSegment
 
-from .utils import to_uri
+from .utils import to_uri, rich_escape, truncate as trunc
 
 if TYPE_CHECKING:
     from .bot import Bot
@@ -38,6 +39,27 @@ class MessageSegment(BaseMessageSegment["Message"]):
         shown_data = {k: v for k, v in self.data.items() if not k.startswith("_")}
         # 返回该消息段的纯文本表现形式，通常在日志中展示
         return self.data["text"] if self.is_text() else f"[{self.type}: {shown_data}]"
+
+    def to_rich_text(self, truncate: Optional[int] = 70) -> str:
+        """转换为富文本格式用于日志输出。
+
+        参数:
+            truncate: 截断长度，None 表示不截断
+
+        返回:
+            格式化后的富文本字符串
+        """
+        if self.is_text():
+            return rich_escape(self.data.get("text", ""), escape_comma=False)
+
+        truncate_func = partial(trunc, length=truncate) if truncate else lambda x: x
+
+        params = ",".join(
+            f"{k}={rich_escape(truncate_func(str(v)))}"
+            for k, v in self.data.items()
+            if v is not None and not k.startswith("_")
+        )
+        return f"[{self.type}{':' if params else ''}{params}]"
 
     @override
     def is_text(self) -> bool:
@@ -338,6 +360,17 @@ class Message(BaseMessage[MessageSegment]):
     def get_segment_class(cls) -> type[MessageSegment]:
         # 返回适配器的 MessageSegment 类型本身
         return MessageSegment
+
+    def to_rich_text(self, truncate: Optional[int] = 70) -> str:
+        """转换为富文本格式用于日志输出。
+
+        参数:
+            truncate: 截断长度，None 表示不截断
+
+        返回:
+            格式化后的富文本字符串
+        """
+        return "".join(seg.to_rich_text(truncate=truncate) for seg in self)
 
     @staticmethod
     @override

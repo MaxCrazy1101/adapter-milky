@@ -115,3 +115,34 @@ def to_uri(
             _base64 = b64encode(raw).decode()
         return f"base64://{_base64}"
     raise ValueError("No binary initializers!")
+
+
+def rich_escape(s: str, *, escape_comma: bool = True) -> str:
+    """转义特殊字符用于日志输出。
+
+    参数:
+        s: 需要转义的字符串
+        escape_comma: 是否转义逗号
+
+    返回:
+        转义后的字符串
+    """
+    s = s.replace("&", "&amp;").replace("[", "&#91;").replace("]", "&#93;")
+    if escape_comma:
+        s = s.replace(",", "&#44;")
+    return s
+
+
+def truncate(s: str, length: int = 70) -> str:
+    """截断字符串到指定长度。
+
+    参数:
+        s: 需要截断的字符串
+        length: 最大长度
+
+    返回:
+        截断后的字符串
+    """
+    if len(s) > length:
+        return s[: length - 3] + "..."
+    return s
